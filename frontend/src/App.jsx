@@ -9,7 +9,7 @@ import "./styles.css";
 
 const initialForm = {
   service_name: "",
-  currency: "",
+  currency: "INR",
   cost: "",
   billing_cycle: "monthly",
   next_renewal_date: "",
@@ -108,11 +108,19 @@ export default function App() {
           </label>
           <label>
             Currency
-            <input
+            <select
               value={form.currency}
               onChange={(e) => setForm({ ...form, currency: e.target.value })}
               required
-            />
+            >
+              <option value="INR">INR — Indian Rupee (₹)</option>
+              <option value="USD">USD — US Dollar ($)</option>
+              <option value="EUR">EUR — Euro (€)</option>
+              <option value="GBP">GBP — British Pound (£)</option>
+              <option value="JPY">JPY — Japanese Yen (¥)</option>
+              <option value="AUD">AUD — Australian Dollar (A$)</option>
+              <option value="CAD">CAD — Canadian Dollar (C$)</option>
+            </select>
           </label>
           <label>
             Cost
