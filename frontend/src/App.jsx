@@ -7,7 +7,8 @@ import {
 } from "./api";
 import "./styles.css";
 
-// Constants
+// ─── Constants ────────────────────────────────────────────────────────────────
+
 const INITIAL_FORM = {
   service_name: "",
   currency: "INR",
@@ -18,57 +19,89 @@ const INITIAL_FORM = {
 };
 
 const CURRENCY_OPTIONS = [
-  { code: "INR", label: "Indian Rupee", symbol: "₹" },
-  { code: "USD", label: "US Dollar", symbol: "$" },
-  { code: "EUR", label: "Euro", symbol: "€" },
-  { code: "GBP", label: "British Pound", symbol: "£" },
-  { code: "JPY", label: "Japanese Yen", symbol: "¥" },
-  { code: "AUD", label: "Australian Dollar", symbol: "A$" },
-  { code: "CAD", label: "Canadian Dollar", symbol: "C$" },
+  { code: "INR", label: "Indian Rupee (₹)", symbol: "₹" },
+  { code: "USD", label: "US Dollar ($)", symbol: "$" },
+  { code: "EUR", label: "Euro (€)", symbol: "€" },
+  { code: "GBP", label: "British Pound (£)", symbol: "£" },
+  { code: "JPY", label: "Japanese Yen (¥)", symbol: "¥" },
+  { code: "AUD", label: "Australian Dollar (A$)", symbol: "A$" },
+  { code: "CAD", label: "Canadian Dollar (C$)", symbol: "C$" },
 ];
 
-const BILLING_CYCLES = ["monthly", "yearly"];
+const CURRENCY_MAP = Object.fromEntries(
+  CURRENCY_OPTIONS.map((c) => [c.code, c.symbol])
+);
 
-// Component: Dashboard Summary
-function DashboardSummary({ dashboard, isLoading }) {
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatCost(currency, monthly_cost) {
+  const symbol = CURRENCY_MAP[currency] || currency;
+  const num = parseFloat(monthly_cost);
+  if (isNaN(num)) return `${symbol}—`;
+  return `${symbol}${num.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatBurnRate(value) {
+  const num = parseFloat(value);
+  if (isNaN(num)) return "—";
+  return `₹${num.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatRenewalDate(dateStr) {
+  if (!dateStr) return "—";
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// ─── StatusBadge ──────────────────────────────────────────────────────────────
+
+function StatusBadge({ isActive }) {
   return (
-    <section className="section">
-      <div className="section-header">
-        <h2>Dashboard</h2>
-      </div>
-      <div className="summary-grid">
-        <SummaryCard
-          label="Monthly Burn Rate"
-          value={dashboard.total_monthly_burn_rate}
-          isLoading={isLoading}
-          icon="💰"
-        />
-        <SummaryCard
-          label="Upcoming Renewals"
-          value={dashboard.upcoming_renewals_alert_count}
-          isLoading={isLoading}
-          icon="🔔"
-        />
-      </div>
-    </section>
+    <span className={`badge badge-${isActive ? "active" : "paused"}`}>
+      <span className="badge-dot" />
+      {isActive ? "Active" : "Paused"}
+    </span>
   );
 }
 
-// Component: Summary Card
-function SummaryCard({ label, value, isLoading, icon }) {
+// ─── DashboardHeader ──────────────────────────────────────────────────────────
+
+function DashboardHeader() {
   return (
-    <div className="summary-card">
-      <div className="summary-card-icon">{icon}</div>
-      <div className="summary-card-label">{label}</div>
-      <div className="summary-card-value">
-        {isLoading ? <span className="skeleton">--</span> : value}
+    <header className="header">
+      <div className="header-content">
+        <div className="header-text">
+          <h1 className="header-title">Subscription Tracker</h1>
+          <p className="header-subtitle">
+            Manage your recurring subscriptions, monthly spending, and upcoming renewals in one place.
+          </p>
+        </div>
       </div>
+    </header>
+  );
+}
+
+// ─── MetricCard ───────────────────────────────────────────────────────────────
+
+function MetricCard({ label, value, subtext, loading }) {
+  return (
+    <div className="metric-card">
+      <p className="metric-label">{label}</p>
+      <p className="metric-value">{loading ? "—" : value}</p>
+      <p className="metric-subtext">{subtext}</p>
     </div>
   );
 }
 
-// Component: Form Section
-function CreateSubscriptionForm({ form, setForm, onSubmit, isLoading, error }) {
+// ─── SubscriptionForm ─────────────────────────────────────────────────────────
+
+function SubscriptionForm({ form, setForm, onSubmit, isLoading, error }) {
   const handleChange = useCallback(
     (field, value) => {
       setForm((prev) => ({ ...prev, [field]: value }));
@@ -77,23 +110,24 @@ function CreateSubscriptionForm({ form, setForm, onSubmit, isLoading, error }) {
   );
 
   return (
-    <section className="section">
-      <div className="section-header">
-        <h2>Add New Subscription</h2>
-        <p className="section-subtitle">Track a new recurring service</p>
+    <section className="card form-card">
+      <div className="card-header">
+        <h2 className="card-title">Add subscription</h2>
+        <p className="card-subtitle">Track a recurring expense and its next renewal.</p>
       </div>
 
-      <form onSubmit={onSubmit} className="subscription-form">
-        <div className="form-grid">
+      <form onSubmit={onSubmit} className="form">
+        <div className="form-row">
           <div className="form-group">
-            <label htmlFor="service_name">Service Name</label>
+            <label htmlFor="service_name">Service name</label>
             <input
               id="service_name"
               type="text"
               value={form.service_name}
               onChange={(e) => handleChange("service_name", e.target.value)}
-              placeholder="e.g., Netflix, Spotify"
+              placeholder="e.g. Netflix"
               required
+              disabled={isLoading}
             />
           </div>
 
@@ -103,10 +137,11 @@ function CreateSubscriptionForm({ form, setForm, onSubmit, isLoading, error }) {
               id="currency"
               value={form.currency}
               onChange={(e) => handleChange("currency", e.target.value)}
+              disabled={isLoading}
             >
               {CURRENCY_OPTIONS.map((curr) => (
                 <option key={curr.code} value={curr.code}>
-                  {curr.code} — {curr.label} ({curr.symbol})
+                  {curr.label}
                 </option>
               ))}
             </select>
@@ -121,89 +156,166 @@ function CreateSubscriptionForm({ form, setForm, onSubmit, isLoading, error }) {
               min="0"
               value={form.cost}
               onChange={(e) => handleChange("cost", e.target.value)}
-              placeholder="0.00"
+              placeholder="499.00"
               required
+              disabled={isLoading}
             />
           </div>
+        </div>
 
+        <div className="form-row form-row-half">
           <div className="form-group">
-            <label htmlFor="billing_cycle">Billing Cycle</label>
+            <label htmlFor="billing_cycle">Billing cycle</label>
             <select
               id="billing_cycle"
               value={form.billing_cycle}
               onChange={(e) => handleChange("billing_cycle", e.target.value)}
+              disabled={isLoading}
             >
-              {BILLING_CYCLES.map((cycle) => (
-                <option key={cycle} value={cycle}>
-                  {cycle.charAt(0).toUpperCase() + cycle.slice(1)}
-                </option>
-              ))}
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
             </select>
           </div>
 
-          <div className="form-group form-group-full">
-            <label htmlFor="next_renewal_date">Next Renewal Date</label>
+          <div className="form-group">
+            <label htmlFor="next_renewal_date">Next renewal date</label>
             <input
               id="next_renewal_date"
               type="date"
               value={form.next_renewal_date}
               onChange={(e) => handleChange("next_renewal_date", e.target.value)}
               required
+              disabled={isLoading}
             />
           </div>
         </div>
 
-        {error && <div className="error-alert">{error}</div>}
+        {error && <div className="error-banner" role="alert">{error}</div>}
 
-        <button type="submit" className="btn btn-primary" disabled={isLoading}>
-          {isLoading ? "Adding..." : "Add Subscription"}
-        </button>
+        <div className="form-actions">
+          <button type="submit" className="btn-primary" disabled={isLoading}>
+            {isLoading ? "Adding…" : "+ Add subscription"}
+          </button>
+        </div>
       </form>
     </section>
   );
 }
 
-// Component: Subscriptions Table
-function SubscriptionsTable({ subscriptions, onToggle, isLoading }) {
+// ─── SubscriptionRow ──────────────────────────────────────────────────────────
+
+function SubscriptionRow({ sub, onToggle, isLoading }) {
+  const daysLabel =
+    sub.renewing_soon && sub.days_until_renewal >= 0
+      ? sub.days_until_renewal === 0
+        ? "Today"
+        : `${sub.days_until_renewal}d left`
+      : null;
+
+  return (
+    <tr className={sub.is_active ? "" : "row-paused"}>
+      <td className="td-service">
+        <span className="service-name">{sub.service_name}</span>
+      </td>
+      <td className="td-cost">
+        <span className="cost-value">{formatCost(sub.currency, sub.monthly_cost)}</span>
+        <span className="cost-period">/mo</span>
+      </td>
+      <td className="td-cycle">
+        <span className="cycle-label">{sub.billing_cycle === "monthly" ? "Monthly" : "Yearly"}</span>
+      </td>
+      <td className="td-renewal">
+        <span className="renewal-date">{formatRenewalDate(sub.next_renewal_date)}</span>
+        {sub.renewing_soon && (
+          <span className="badge badge-renewing">
+            {daysLabel ? daysLabel : "Soon"}
+          </span>
+        )}
+      </td>
+      <td className="td-status">
+        <StatusBadge isActive={sub.is_active} />
+      </td>
+      <td className="td-action">
+        <button
+          className={sub.is_active ? "btn-action btn-pause" : "btn-action btn-resume"}
+          onClick={() => onToggle(sub)}
+          disabled={isLoading}
+          aria-label={sub.is_active ? `Pause ${sub.service_name}` : `Resume ${sub.service_name}`}
+        >
+          {sub.is_active ? "Pause" : "Resume"}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+// ─── SubscriptionTable ────────────────────────────────────────────────────────
+
+function SubscriptionTable({ subscriptions, onToggle, isLoading, loadError }) {
+  if (loadError) {
+    return (
+      <section className="card table-card">
+        <div className="card-header">
+          <h2 className="card-title">Your subscriptions</h2>
+          <p className="card-subtitle">Manage your active and paused recurring expenses.</p>
+        </div>
+        <div className="error-banner" role="alert">{loadError}</div>
+      </section>
+    );
+  }
+
+  if (subscriptions === null) {
+    return (
+      <section className="card table-card">
+        <div className="card-header">
+          <h2 className="card-title">Your subscriptions</h2>
+          <p className="card-subtitle">Manage your active and paused recurring expenses.</p>
+        </div>
+        <div className="loading-state">Loading subscriptions…</div>
+      </section>
+    );
+  }
+
   if (subscriptions.length === 0) {
     return (
-      <section className="section">
-        <div className="section-header">
-          <h2>Subscriptions</h2>
+      <section className="card table-card">
+        <div className="card-header">
+          <h2 className="card-title">Your subscriptions</h2>
+          <p className="card-subtitle">Manage your active and paused recurring expenses.</p>
         </div>
         <div className="empty-state">
-          <div className="empty-state-icon">📭</div>
-          <h3>No subscriptions yet</h3>
-          <p>Add your first subscription to start tracking your expenses</p>
+          <p className="empty-state-title">No subscriptions yet</p>
+          <p className="empty-state-body">
+            Add your first subscription above to start tracking recurring expenses.
+          </p>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="section">
-      <div className="section-header">
-        <h2>Subscriptions</h2>
-        <p className="section-subtitle">{subscriptions.length} active services</p>
+    <section className="card table-card">
+      <div className="card-header">
+        <h2 className="card-title">Your subscriptions</h2>
+        <p className="card-subtitle">Manage your active and paused recurring expenses.</p>
       </div>
-
       <div className="table-wrapper">
-        <table className="subscriptions-table">
+        <table className="table">
           <thead>
             <tr>
               <th>Service</th>
-              <th>Cost</th>
-              <th>Cycle</th>
-              <th>Renewal</th>
+              <th>Monthly cost</th>
+              <th>Billing</th>
+              <th>Next renewal</th>
               <th>Status</th>
-              <th className="table-actions">Actions</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {subscriptions.map((sub) => (
               <SubscriptionRow
                 key={sub.id}
-                subscription={sub}
+                sub={sub}
                 onToggle={onToggle}
                 isLoading={isLoading}
               />
@@ -215,64 +327,20 @@ function SubscriptionsTable({ subscriptions, onToggle, isLoading }) {
   );
 }
 
-// Component: Subscription Table Row
-function SubscriptionRow({ subscription, onToggle, isLoading }) {
-  const isRenewingSoon = subscription.renewing_soon;
-  const statusClass = subscription.is_active ? "active" : "paused";
+// ─── App ──────────────────────────────────────────────────────────────────────
 
-  return (
-    <tr className={`subscription-row subscription-row--${statusClass}`}>
-      <td className="service-cell">
-        <div className="service-name">{subscription.service_name}</div>
-      </td>
-      <td className="cost-cell">
-        <span className="currency-amount">
-          {subscription.currency} {subscription.monthly_cost}
-        </span>
-      </td>
-      <td className="cycle-cell">
-        <span className="cycle-badge">{subscription.billing_cycle}</span>
-      </td>
-      <td className="renewal-cell">
-        <time className="renewal-date">{subscription.next_renewal_date}</time>
-        {isRenewingSoon && <span className="renewal-alert">Renewing soon</span>}
-      </td>
-      <td className="status-cell">
-        <span className={`status-badge status-badge--${statusClass}`}>
-          {subscription.is_active ? "Active" : "Paused"}
-        </span>
-      </td>
-      <td className="action-cell">
-        <button
-          className="btn btn-secondary"
-          onClick={() => onToggle(subscription)}
-          disabled={isLoading}
-          aria-label={`${subscription.is_active ? "Pause" : "Resume"} ${subscription.service_name}`}
-        >
-          {subscription.is_active ? "Pause" : "Resume"}
-        </button>
-      </td>
-    </tr>
-  );
-}
-
-// Main App Component
 export default function App() {
-  const [subscriptions, setSubscriptions] = useState([]);
+  const [subscriptions, setSubscriptions] = useState(null); // null = loading
   const [dashboard, setDashboard] = useState({
     total_monthly_burn_rate: "0.00",
     upcoming_renewals_alert_count: 0,
   });
   const [form, setForm] = useState(INITIAL_FORM);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [dashLoading, setDashLoading] = useState(true);
 
-  // Initial data fetch
-  useEffect(() => {
-    refreshData();
-  }, []);
-
-  // Refresh data from API
   const refreshData = useCallback(async () => {
     try {
       const [subs, dash] = await Promise.all([
@@ -281,47 +349,47 @@ export default function App() {
       ]);
       setSubscriptions(subs);
       setDashboard(dash);
-      setError("");
-    } catch (err) {
-      setError("Failed to load data. Please try again.");
+      setLoadError("");
+    } catch {
+      setLoadError("Unable to load subscriptions. Please try again.");
+      setSubscriptions([]);
     }
   }, []);
 
-  // Handle form submission
-  const handleSubmit = useCallback(
-    async (event) => {
-      event.preventDefault();
-      setLoading(true);
-      setError("");
+  useEffect(() => {
+    setDashLoading(true);
+    refreshData().finally(() => setDashLoading(false));
+  }, [refreshData]);
 
+  const handleSubmit = useCallback(
+    async (e) => {
+      e.preventDefault();
+      setActionLoading(true);
+      setFormError("");
       try {
         await createSubscription(form);
         setForm(INITIAL_FORM);
         await refreshData();
       } catch (err) {
-        setError(err.message || "Failed to create subscription");
+        setFormError(err.message || "Failed to create subscription. Please try again.");
       } finally {
-        setLoading(false);
+        setActionLoading(false);
       }
     },
     [form, refreshData]
   );
 
-  // Handle subscription status toggle
   const handleToggle = useCallback(
-    async (subscription) => {
-      setLoading(true);
-      setError("");
-
+    async (sub) => {
+      setActionLoading(true);
+      setFormError("");
       try {
-        await updateSubscriptionStatus(subscription.id, {
-          is_active: !subscription.is_active,
-        });
+        await updateSubscriptionStatus(sub.id, { is_active: !sub.is_active });
         await refreshData();
       } catch (err) {
-        setError(err.message || "Failed to update subscription");
+        setFormError(err.message || "Failed to update subscription. Please try again.");
       } finally {
-        setLoading(false);
+        setActionLoading(false);
       }
     },
     [refreshData]
@@ -329,37 +397,42 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <div className="header-content">
-          <div className="header-icon">💳</div>
-          <div>
-            <h1>Subscription Tracker</h1>
-            <p>Manage and monitor your recurring subscriptions</p>
-          </div>
-        </div>
-      </header>
+      <DashboardHeader />
 
-      <main className="app-main">
-        <DashboardSummary dashboard={dashboard} isLoading={loading} />
+      <main className="main">
+        {/* Metrics */}
+        <section className="metrics-section">
+          <MetricCard
+            label="Monthly Burn Rate"
+            value={formatBurnRate(dashboard.total_monthly_burn_rate)}
+            subtext="Based on active subscriptions"
+            loading={dashLoading}
+          />
+          <MetricCard
+            label="Upcoming Renewals"
+            value={dashboard.upcoming_renewals_alert_count}
+            subtext="Within the next 7 days"
+            loading={dashLoading}
+          />
+        </section>
 
-        <CreateSubscriptionForm
+        {/* Form */}
+        <SubscriptionForm
           form={form}
           setForm={setForm}
           onSubmit={handleSubmit}
-          isLoading={loading}
-          error={error}
+          isLoading={actionLoading}
+          error={formError}
         />
 
-        <SubscriptionsTable
+        {/* Table */}
+        <SubscriptionTable
           subscriptions={subscriptions}
           onToggle={handleToggle}
-          isLoading={loading}
+          isLoading={actionLoading}
+          loadError={loadError}
         />
       </main>
-
-      <footer className="app-footer">
-        <p>Keep track of your subscriptions and never miss a renewal</p>
-      </footer>
     </div>
   );
 }
